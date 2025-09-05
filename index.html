@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>전국 맛집 지도</title>
+  <style>
+    body { font-family: sans-serif; margin: 20px; }
+    h1 { text-align: center; }
+    #map { display: flex; flex-wrap: wrap; justify-content: center; margin: 20px 0; }
+    .region {
+      border: 1px solid #333; 
+      padding: 10px; 
+      margin: 5px; 
+      cursor: pointer;
+      border-radius: 5px;
+      background: #f2f2f2;
+    }
+    #formSection, #listSection { margin-top: 20px; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: 6px; text-align: left; }
+    button { margin: 2px; }
+  </style>
+</head>
+<body>
+  <h1>전국 맛집 지도</h1>
+  <div id="map">
+    <!-- 광역지자체 버튼 -->
+    <div class="region" onclick="selectRegion('서울')">서울</div>
+    <div class="region" onclick="selectRegion('부산')">부산</div>
+    <div class="region" onclick="selectRegion('대구')">대구</div>
+    <div class="region" onclick="selectRegion('인천')">인천</div>
+    <div class="region" onclick="selectRegion('광주')">광주</div>
+    <div class="region" onclick="selectRegion('대전')">대전</div>
+    <div class="region" onclick="selectRegion('울산')">울산</div>
+    <div class="region" onclick="selectRegion('경기')">경기</div>
+    <div class="region" onclick="selectRegion('강원')">강원</div>
+    <div class="region" onclick="selectRegion('충북')">충북</div>
+    <div class="region" onclick="selectRegion('충남')">충남</div>
+    <div class="region" onclick="selectRegion('전북')">전북</div>
+    <div class="region" onclick="selectRegion('전남')">전남</div>
+    <div class="region" onclick="selectRegion('경북')">경북</div>
+    <div class="region" onclick="selectRegion('경남')">경남</div>
+    <div class="region" onclick="selectRegion('제주')">제주</div>
+  </div>
+
+  <div id="formSection" style="display:none;">
+    <h2 id="selectedRegion"></h2>
+    <form id="storeForm">
+      <label>기초지자체: <input type="text" id="city" required></label><br>
+      <label>상호: <input type="text" id="name" required></label><br>
+      <label>대표메뉴: <input type="text" id="menu"></label><br>
+      <label>연락처: <input type="text" id="phone"></label><br>
+      <label>추가정보: <input type="text" id="info"></label><br>
+      <button type="submit">저장</button>
+    </form>
+  </div>
+
+  <div id="listSection" style="display:none;">
+    <h2>저장된 맛집 목록</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>기초지자체</th><th>상호</th><th>대표메뉴</th><th>연락처</th><th>추가정보</th><th>수정/삭제</th>
+        </tr>
+      </thead>
+      <tbody id="storeList"></tbody>
+    </table>
+  </div>
+
+  <script>
+    let currentRegion = "";
+    let editIndex = null;
+
+    function selectRegion(region) {
+      currentRegion = region;
+      document.getElementById("selectedRegion").innerText = region + " 맛집 등록";
+      document.getElementById("formSection").style.display = "block";
+      document.getElementById("listSection").style.display = "block";
+      loadStores();
+    }
+
+    function loadStores() {
+      const data = JSON.parse(localStorage.getItem("stores") || "[]");
+      const tbody = document.getElementById("storeList");
+      tbody.innerHTML = "";
+      data.filter(item => item.region === currentRegion).forEach((item, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${item.city}</td>
+          <td>${item.name}</td>
+          <td>${item.menu}</td>
+          <td>${item.phone}</td>
+          <td>${item.info}</td>
+          <td>
+            <button onclick="editStore(${idx})">수정</button>
+            <button onclick="deleteStore(${idx})">삭제</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    document.getElementById("storeForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const city = document.getElementById("city").value;
+      const name = document.getElementById("name").value;
+      const menu = document.getElementById("menu").value;
+      const phone = document.getElementById("phone").value;
+      const info = document.getElementById("info").value;
+
+      let data = JSON.parse(localStorage.getItem("stores") || "[]");
+
+      if (editIndex !== null) {
+        data[editIndex] = { region: currentRegion, city, name, menu, phone, info };
+        editIndex = null;
+      } else {
+        data.push({ region: currentRegion, city, name, menu, phone, info });
+      }
+
+      localStorage.setItem("stores", JSON.stringify(data));
+      this.reset();
+      loadStores();
+    });
+
+    function editStore(idx) {
+      const data = JSON.parse(localStorage.getItem("stores") || "[]");
+      const item = data[idx];
+      document.getElementById("city").value = item.city;
+      document.getElementById("name").value = item.name;
+      document.getElementById("menu").value = item.menu;
+      document.getElementById("phone").value = item.phone;
+      document.getElementById("info").value = item.info;
+      editIndex = idx;
+    }
+
+    function deleteStore(idx) {
+      let data = JSON.parse(localStorage.getItem("stores") || "[]");
+      data.splice(idx, 1);
+      localStorage.setItem("stores", JSON.stringify(data));
+      loadStores();
+    }
+  </script>
+</body>
+</html>
